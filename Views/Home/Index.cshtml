@@ -1,0 +1,100 @@
+﻿@model List<Parcial2.Models.YgoCartas>
+
+@{
+    int totalCards = ViewBag.TotalCards ?? 0;
+    int limit = ViewBag.Limit ?? 12;
+    int offset = ViewBag.Offset ?? 0;
+
+    int currentPage = Math.Max(1, (offset / Math.Max(1, limit)) + 1);
+    int totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCards / Math.Max(1, limit)));
+
+    int maxPagesToShow = 5;
+    int half = maxPagesToShow / 2;
+    int startPage = Math.Max(1, currentPage - half);
+    int endPage = Math.Min(totalPages, startPage + maxPagesToShow - 1);
+    startPage = Math.Max(1, endPage - maxPagesToShow + 1);
+
+    Func<int, int> offsetFor = (page) => (page - 1) * limit;
+}
+
+<div class="container my-5">
+    <h1 class="text-center mb-4 text-primary fw-bold">Blue-Eyes Cards</h1>
+
+    <div class="row g-4">
+        @foreach (var card in Model)
+        {
+            <div class="col-sm-6 col-md-4 col-lg-3 d-flex">
+                <div class="card shadow-lg border-0 w-100 h-100">
+                    <div class="bg-light p-3">
+                        <img src="@card.ImageUrl" alt="@card.Name" class="card-img-top rounded" style="height:260px; object-fit:contain;">
+                    </div>
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title fw-bold text-dark" style="min-height:48px;">@card.Name</h5>
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <span class="badge bg-primary bg-gradient">
+                                @(string.IsNullOrWhiteSpace(@card.Price) ? "N/A" : $"${@card.Price}")
+                            </span>
+                            <small class="text-muted">@card.PriceSource</small>
+                        </div>
+                        <div class="mt-auto">
+                            <a asp-action="Details"
+                               asp-route-id="@card.Id"
+                               asp-route-limit="@limit"
+                               asp-route-offset="@offset"
+                               class="btn btn-sm btn-primary w-100">
+                                Ver Detalles
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <nav aria-label="Cards pagination" class="mt-5">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(1)">First</a>
+            </li>
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(Math.Max(1, currentPage - 1))">Previous</a>
+            </li>
+
+            @if (startPage > 1)
+            {
+                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(1)">1</a></li>
+                @if (startPage > 2)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+            }
+
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == currentPage ? "active" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(i)">@i</a>
+                </li>
+            }
+
+            @if (endPage < totalPages)
+            {
+                @if (endPage < totalPages - 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+                <li class="page-item">
+                    <a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(totalPages)">@totalPages</a>
+                </li>
+            }
+
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(Math.Min(totalPages, currentPage + 1))">Next</a>
+            </li>
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                <a class="page-link" asp-action="Index" asp-route-limit="@limit" asp-route-offset="@offsetFor(totalPages)">Last</a>
+            </li>
+        </ul>
+    </nav>
+
+    <p class="text-center text-muted">Total cartas: @totalCards</p>
+</div>
